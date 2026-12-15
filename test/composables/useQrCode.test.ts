@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Options } from 'qr-code-styling'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
@@ -26,7 +27,11 @@ class FakeQrCode {
     this.appended.push(el)
   }
 
-  getRawData = vi.fn(async () => new Blob(['qr']))
+  getRawData = vi.fn(async (format: string) =>
+    format === 'svg'
+      ? new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'])
+      : new Blob(['qr']),
+  )
 }
 
 vi.mock('qr-code-styling', () => ({ default: FakeQrCode }))
@@ -188,10 +193,11 @@ describe('useQrCode export', () => {
     const { qr } = setup()
     await settle()
 
-    await qr.getBlob('svg')
+    const blob = await qr.getBlob('svg')
 
     expect(instances.at(-1)!.options).toMatchObject({ type: 'svg' })
     expect(instances.at(-1)!.getRawData).toHaveBeenCalledWith('svg')
+    expect(blob.type).toBe('image/svg+xml')
   })
 
   it('refuses to export without data', async () => {
