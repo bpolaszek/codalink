@@ -1,5 +1,6 @@
 import type { DotType, Options } from 'qr-code-styling'
 import { watch, type Ref } from 'vue'
+import { flattenSvgClipPaths } from '../utils/svg'
 
 export type QrFormat = 'png' | 'svg'
 
@@ -87,7 +88,9 @@ export function useQrCode(
     })
     const raw = await exporter.getRawData(format)
     if (!raw) throw new Error('QR export failed')
-    return raw as Blob
+    if (format === 'png') return raw as Blob
+    const svg = flattenSvgClipPaths(await (raw as Blob).text())
+    return new Blob([svg], { type: 'image/svg+xml' })
   }
 
   return { getBlob }
